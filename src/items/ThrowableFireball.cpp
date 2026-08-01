@@ -1,5 +1,5 @@
-#include <gmlib/mod/item/CustomItemRegistry.h>
-#include <gmlib/mod/item/base/ICustomItem.h>
+#include <modapi/item/CustomItemRegistry.h>
+#include <modapi/item/base/ICustomItem.h>
 #include <mc/deps/core/math/Vec3.h>
 #include <mc/legacy/ActorUniqueID.h>
 #include <mc/world/Container.h>
@@ -13,17 +13,18 @@
 
 #include "FireChargeItem.h"
 
-using namespace gmlib::mod;
+using namespace modapi;
 
 // 要让客户端行为正常，必须继承 GMLIB 提供的基类
 class ThrowableFireball : public ICustomItem {
     // 避免菱形继承问题，使用成员而非多继承
     FireChargeItem mOriginItem;
+    HashedString const mCooldownCategoryName = "minecraft:fire_charge";
 
 public:
     ThrowableFireball() : ICustomItem("minecraft:fire_charge"), mOriginItem() { setDescriptionId("fireball"); }
 
-    ItemIcon getIcon() const override { return "fireball"; }
+    ItemIcon getIcon() const override { return ItemIcon("fireball"); }
 
     std::string getDisplayName() const override { return "item.fireball.name"; }
 
@@ -32,9 +33,9 @@ public:
 
     int getUseDuration() const override { return 10; }
 
-    int getCooldownTime() const override { return 10; }
+    int getCooldownTime() const { return 10; }
 
-    std::string getCooldownCategory() const override { return "minecraft:fire_charge"; }
+    HashedString const& getCooldownCategory() const override { return mCooldownCategoryName; }
 
     // 使用原版行为
     ::Actor* createProjectileActor(
@@ -64,14 +65,17 @@ public:
 
     ::ItemStack& use(::ItemStack& item, ::Player& player) const override {
         player.useItem(item, ItemUseMethod::Throw, true);
-        player.swing();
+        player.swing(ActorSwingSource::UseItem);
         if (auto projectile =
                 Throwable::spawnPlayerProjectile(ActorDefinitionIdentifier("minecraft:small_fireball"), player)) {
             projectile->setOwner(player.getOrCreateUniqueID());
-            player.startCooldown(this, false);
+            player.startItemCooldown(mCooldownCategoryName,getCooldownTime(),true);
         }
         return item;
     }
 };
 
-GMLIB_REGISTER_ITEM(ThrowableFireball);
+inline static auto GMLIB_CUSTOM_ITEM_ThrowableFireballItem = []() -> bool {
+    CustomItemRegistry::getInstance().registerItem<ThrowableFireball>();
+    return true;
+}();
