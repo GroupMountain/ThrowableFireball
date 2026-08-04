@@ -73,6 +73,8 @@ public:
         if (auto projectile =
             Throwable::spawnPlayerProjectile(ActorDefinitionIdentifier("minecraft:small_fireball"), player)) {
             projectile->setOwner(player.getOrCreateUniqueID());
+            player.startItemCooldown(mCooldownCategoryName,getCooldownDuration(),true);
+
         }
         return item;
     }
