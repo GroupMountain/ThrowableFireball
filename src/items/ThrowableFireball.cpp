@@ -33,7 +33,11 @@ public:
 
     int getUseDuration() const override { return 10; }
 
-    int getCooldownTime() const { return 10; }
+    int getCooldownDuration() const override { return 10; }
+
+    SharedTypes::ItemCooldownType getCooldownType() const override {
+        return SharedTypes::ItemCooldownType::Use;
+    };
 
     HashedString const& getCooldownCategory() const override { return mCooldownCategoryName; }
 
@@ -67,9 +71,8 @@ public:
         player.useItem(item, ItemUseMethod::Throw, true);
         player.swing(ActorSwingSource::UseItem);
         if (auto projectile =
-                Throwable::spawnPlayerProjectile(ActorDefinitionIdentifier("minecraft:small_fireball"), player)) {
+            Throwable::spawnPlayerProjectile(ActorDefinitionIdentifier("minecraft:small_fireball"), player)) {
             projectile->setOwner(player.getOrCreateUniqueID());
-            player.startItemCooldown(mCooldownCategoryName,getCooldownTime(),true);
         }
         return item;
     }
